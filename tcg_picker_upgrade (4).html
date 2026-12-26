@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TCG PICKER - Made By Wiiiiiiii</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: #0f172a; color: #f8fafc;
+    }
+    #game-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+    canvas { display: block; width: 100% !important; height: 100% !important; }
+
+    /* Crisp UI panels without blurring the 3D background */
+    .panel-crisp {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .btn-neon {
+      background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-neon:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5);
+    }
+    .btn-neon:active { transform: translateY(0px); }
+
+    /* Card Holo Effect */
+    .holo-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .holo-card::after {
+      content: '';
+      position: absolute; inset: -50%;
+      background: linear-gradient(
+        115deg,
+        transparent 30%,
+        rgba(255,255,255,0.45) 45%,
+        rgba(56,189,248,0.45) 50%,
+        rgba(244,114,182,0.45) 55%,
+        transparent 70%
+      );
+      transform: rotate(20deg) translateX(-40%);
+      animation: holoShine 2.8s infinite linear;
+      pointer-events: none;
+    }
+    @keyframes holoShine {
+      0% { transform: rotate(20deg) translateX(-60%); }
+      100% { transform: rotate(20deg) translateX(60%); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75) translateY(24px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+#lobby-ui{background:linear-gradient(90deg,rgba(8,6,28,.75),transparent 45%)}
+#lobby-ui>.panel-crisp{border:2px solid transparent;background:linear-gradient(160deg,#1e1b4bf2,#0f172af2) padding-box,linear-gradient(135deg,#22d3ee,#a855f7,#ec4899,#facc15) border-box;box-shadow:0 0 45px #8b5cf666;max-height:calc(100vh - 32px);overflow-y:auto;gap:1rem}
+#lobby-ui h1{font-size:2.8rem;filter:drop-shadow(0 4px 14px #a855f7aa)}
+#lobby-ui button{min-height:46px;border-radius:16px}
+#lobby-ui button:hover{transform:translateX(5px)}
+#hud-ui .panel-crisp{border-color:#818cf888;background:linear-gradient(160deg,#1e1b4be6,#0f172ae6)}
+#hud-stats{min-width:230px;border-top:3px solid #22d3ee}
+#hud-stats>div+div{display:flex;justify-content:space-between;gap:12px;background:#ffffff0f;border-radius:8px;padding:5px 9px;margin-top:5px}
+kbd{display:inline-block;min-width:22px;padding:2px 6px;margin-right:4px;border-radius:6px;background:#f8fafc;color:#0f172a;font:800 10px Inter,sans-serif;box-shadow:0 3px 0 #64748b;text-align:center}
+#keys{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:8px 16px}
+#prompt-box{box-shadow:0 0 24px #facc1588}
+#pack-overlay{background:radial-gradient(circle,#4c1d95f2,#020617f7 70%)}
+button:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.holo-card::after,.animate-pop{animation:none;opacity:1}}
+.tcw{container-type:inline-size;width:100%}.tcw.big{width:18rem;transition:transform .12s}
+.tc{position:relative;aspect-ratio:5/7;border-radius:6cqw;padding:3cqw;overflow:hidden;background:linear-gradient(145deg,#475569,#f8fafc 45%,#475569);box-shadow:0 12px 30px #000a}
+.tc.holo,.tc.win{box-shadow:0 0 35px var(--c)}
+.tc.holo::before,.tc.win::before{content:"";position:absolute;inset:-40%;background:conic-gradient(#22d3ee,#a855f7,#ec4899,#facc15,#4ade80,#22d3ee);animation:spin 4s linear infinite}
+.tc.win::before{background:conic-gradient(#713f12,#fef9c3,#ca8a04,#713f12,#fef9c3,#ca8a04,#713f12)}
+.tci{position:relative;height:100%;border-radius:4cqw;padding:4cqw;display:flex;flex-direction:column;gap:2.5cqw;color:#fff;font-weight:900;text-align:center;background:radial-gradient(#ffffff14 1px,#0000 1px) 0 0/5cqw 5cqw,linear-gradient(170deg,color-mix(in srgb,var(--c) 55%,#0f172a),#070a18 75%)}
+.win .tci{background:radial-gradient(#fde68a33 1px,#0000 1px) 0 0/5cqw 5cqw,linear-gradient(170deg,#713f12,#0c0a09 60%,#422006)}
+.tct{display:flex;justify-content:space-between;align-items:center;font-size:6.5cqw;text-align:left;gap:2cqw}.tct small{color:#fca5a5;font-size:5.5cqw;white-space:nowrap}
+.tca{position:relative;flex:1;min-height:0;border:1.2cqw solid #fde68a;border-radius:3cqw;display:grid;place-items:center;overflow:hidden;background:#1e1b4b}
+.tca::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(var(--c) 0 8deg,#0000 0 24deg);opacity:.45;animation:spin 18s linear infinite}
+.tca span{position:relative;font-size:32cqw;filter:drop-shadow(0 0 4cqw #fff);animation:float 2.4s ease-in-out infinite}
+.tcm{display:flex;justify-content:space-between;font-size:4.6cqw;background:#ffffff14;border-radius:2cqw;padding:1.8cqw 3cqw}
+.tcr{font-size:4cqw;letter-spacing:.1em;color:#fde68a}.tcp{font-size:6cqw;color:#6ee7b7;background:#0008;border-radius:3cqw;padding:2cqw}
+.wn{font-size:12cqw;line-height:1.1;overflow-wrap:anywhere;background:linear-gradient(#fffbeb,#facc15,#b45309);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rib{background:linear-gradient(90deg,#991b1b,#ef4444,#991b1b);border-block:.8cqw solid #fde68a;font-size:6cqw;letter-spacing:.2em;padding:1.5cqw}
+@keyframes spin{to{transform:rotate(1turn)}}@keyframes float{50%{transform:translateY(-3cqw) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.tc::before,.tca::before,.tca span{animation:none!important}}
+</style>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Crosshair for FPP -->
+  <div id="crosshair" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20">
+    <div class="w-2.5 h-2.5 rounded-full bg-white/90 border border-slate-900 shadow-[0_0_8px_rgba(34,211,238,0.9)]"></div>
+  </div>
+
+  <!-- Toast / Message Box (Never uses alert()) -->
+  <div id="toast" class="hidden fixed top-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full panel-crisp text-sm font-bold text-cyan-300 border-cyan-400/50 animate-pop"></div>
+
+  <!-- LOBBY OVERLAY -->
+  <div id="lobby-ui" class="fixed inset-0 z-30 flex items-center justify-start p-6 md:p-10 pointer-events-none">
+    <div class="panel-crisp rounded-3xl p-6 md:p-7 w-full max-w-xs md:max-w-[310px] flex flex-col gap-5 pointer-events-auto border-cyan-400/30">
+      <div class="text-left">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-cyan-400/40 text-cyan-300 text-[10px] font-extrabold tracking-widest uppercase mb-2.5">
+          ⚡ 5×10m Studio Edition
+        </div>
+        <h1 class="text-4xl font-black tracking-tight text-white leading-none">
+          TCG <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">PICKER</span>
+        </h1>
+        <p class="text-xs font-medium text-slate-300 mt-2 leading-relaxed">
+          Gacha Kartu Pokémon &amp; Random Name Picker — Fair Odds 1/N
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button onclick="startGame()" class="btn-neon w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm tracking-wide shadow-xl cursor-pointer flex items-center justify-between">
+          <span>▶ MULAI GAME</span>
+          <span class="text-xs opacity-80">FPP</span>
+        </button>
+        <button onclick="openModal('skin-modal')" class="bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/50 hover:border-cyan-400 w-full py-3 px-4 rounded-xl font-bold text-xs text-slate-100 cursor-pointer flex items-center justify-between transition">
+          <span>👕 SKIN KARAKTER</span>
+          <span class="text-cyan-400">→</span>
+        </button>
+        <button onclick="openModal('participants-modal')" class="bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/50 hover:border-purple-400 w-full py-3 px-4 rounded-xl font-bold text-xs text-slate-100 cursor-pointer flex items-center justify-between transition">
+          <span>👥 PESERTA</span>
+          <span class="px-2 py-0.5 rounded-full bg-purple-500/25 text-purple-300 font-black" id="lobby-count">0</span>
+        </button>
+        <button onclick="openBinder()" class="bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/50 hover:border-yellow-400 w-full py-3 px-4 rounded-xl font-bold text-xs text-slate-100 cursor-pointer flex items-center justify-between transition">
+          <span>📚 KOLEKSI KARTU</span>
+          <span class="px-2 py-0.5 rounded-full bg-yellow-500/25 text-yellow-300 font-black" id="lobby-cards">0</span>
+        </button>
+        <button onclick="openModal('dev-modal')" class="bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/50 hover:border-pink-400 w-full py-3 px-4 rounded-xl font-bold text-xs text-slate-100 cursor-pointer flex items-center justify-between transition">
+          <span>💻 INFO DEV</span>
+          <span class="text-pink-400">→</span>
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-700/70 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Made By Wiiiiiiii</span>
+        <span class="text-emerald-400 font-semibold">● Ready</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEV MODAL -->
+  <div id="dev-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+    <div class="panel-crisp rounded-3xl max-w-sm w-full p-6 text-center animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-black text-pink-300">💻 Developer Info</h2>
+        <button onclick="closeModal('dev-modal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-3xl shadow-lg mb-3">⚡</div>
+      <h3 class="text-lg font-black text-white">Made By Wiiiiiiii</h3>
+      <p class="text-xs text-slate-300 mb-5">Ikuti sosial media kreator untuk update game keren lainnya!</p>
+      <div class="flex flex-col gap-3">
+        <a href="https://tiktok.com/@poweranggers32" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-slate-900 border border-slate-600 hover:border-cyan-400 font-bold text-sm flex items-center justify-center gap-2">
+          🎵 TikTok: @poweranggers32
+        </a>
+        <a href="https://www.instagram.com/itsbintangs_?evlk=MXFjcmE1cW80aXE3ag==" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 font-bold text-sm flex items-center justify-center gap-2">
+          📸 Instagram: @itsbintangs_
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKIN MODAL -->
+  <div id="skin-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+    <div class="panel-crisp rounded-3xl max-w-md w-full p-6 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-black text-cyan-300">👕 Pilih Skin Karakter</h2>
+        <button onclick="closeModal('skin-modal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="skin-grid" class="grid grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- PARTICIPANTS MODAL -->
+  <div id="participants-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+    <div class="panel-crisp rounded-3xl max-w-md w-full p-6 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-black text-purple-300">👥 Tambah Nama Peserta</h2>
+        <button onclick="closeModal('participants-modal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">Masukkan 1 nama per baris. Peluang terpilih adil <b>1/N</b>.</p>
+      <textarea id="participants-input" rows="7" class="w-full rounded-xl bg-slate-900/90 border border-slate-600 p-3 text-sm text-white outline-none focus:border-purple-400" placeholder="Budi&#10;Siti&#10;Andi"></textarea>
+      <div class="flex gap-2 mt-4">
+        <button onclick="fillSampleNames()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">Contoh</button>
+        <button onclick="saveParticipants()" class="btn-neon flex-1 py-2.5 rounded-xl text-sm font-black cursor-pointer">💾 Simpan Peserta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud-ui" class="hidden fixed inset-0 z-20 pointer-events-none p-4 flex flex-col justify-between">
+    <div class="flex items-start justify-between gap-4">
+      <div class="panel-crisp rounded-2xl px-4 py-3 text-xs pointer-events-auto" id="hud-stats">
+        <div class="font-black text-cyan-300 text-sm">TCG PICKER (FPP)</div>
+        <div>Peserta: <b id="hud-count" class="text-purple-300">0</b> | Odds: <b id="hud-odds" class="text-emerald-400">-</b></div>
+        <div>Di tangan: <b id="hud-holding" class="text-yellow-300">Kosong</b></div>
+        <div>Lock Kamera: <b id="hud-lock" class="text-pink-300">OFF [L]</b></div>
+      </div>
+      <div class="flex gap-2 pointer-events-auto">
+        <button onclick="openBinder()" class="panel-crisp px-3.5 py-2 rounded-xl text-xs font-bold hover:border-yellow-400 cursor-pointer">📚 Koleksi [E]</button>
+        <button onclick="returnToLobby()" class="panel-crisp px-3.5 py-2 rounded-xl text-xs font-bold hover:border-red-400 cursor-pointer">⬅ Lobby</button>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-center gap-2">
+      <div id="prompt-box" class="hidden panel-crisp px-5 py-2.5 rounded-full text-sm font-black text-yellow-300 border-yellow-400/60 animate-pop"></div>
+      <div id="keys" class="panel-crisp rounded-2xl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>SPACE</kbd><kbd>L</kbd><kbd>F</kbd><kbd>E</kbd><kbd>Q</kbd></div>
+    </div>
+  </div>
+
+  <!-- PACK OPENING OVERLAY -->
+  <div id="pack-overlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/90 p-4">
+    <div id="pack-header" class="text-center mb-4">
+      <span id="pack-progress" class="px-3.5 py-1 rounded-full bg-slate-800 border border-cyan-400/50 text-xs font-extrabold text-cyan-300">Kartu 1 / 10</span>
+      <h2 id="pack-hint" class="text-base md:text-lg font-bold text-white mt-2">Klik kiri (LMB) pada kartu untuk menggeser ke kartu berikutnya!</h2>
+    </div>
+
+    <div id="active-card-slot" class="cursor-pointer animate-pop" onclick="nextPackCard()"></div>
+
+    <div id="pack-actions" class="hidden mt-5 flex gap-3">
+      <button onclick="savePackToBinder()" class="btn-neon px-6 py-3 rounded-2xl font-black text-sm cursor-pointer">💾 Simpan Semua ke Buku Koleksi [F]</button>
+      <button onclick="closePackOverlay()" class="panel-crisp px-5 py-3 rounded-2xl font-bold text-sm cursor-pointer">Tutup</button>
+    </div>
+  </div>
+
+  <!-- INSPECT CARD MODAL -->
+  <div id="inspect-modal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/90 p-4">
+    <div id="inspect-card-slot" class="animate-pop"></div>
+    <button onclick="closeInspect()" class="mt-5 panel-crisp px-6 py-2.5 rounded-xl font-bold text-sm hover:border-cyan-400 cursor-pointer">
+      Keluar Mode Inspect [Q]
+    </button>
+  </div>
+
+  <!-- COLLECTION BINDER MODAL -->
+  <div id="binder-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4">
+    <div class="panel-crisp rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col p-6 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-2xl font-black text-yellow-300">📚 Buku Koleksi Kartu</h2>
+          <p class="text-xs text-slate-300">Total Nilai Koleksi: <b id="binder-total-value" class="text-emerald-400">Rp 0</b></p>
+        </div>
+        <button onclick="closeModal('binder-modal')" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="binder-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <div id="pc-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+    <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl overflow-hidden border-4 border-slate-700 bg-gradient-to-br from-indigo-950 to-slate-900">
+      <div class="flex justify-between items-center bg-slate-800 px-4 py-2 font-black text-sm"><span>🖥️ PC — Koleksi Kartu Pemenang</span><button onclick="closeModal('pc-modal')" aria-label="Tutup PC" class="w-9 h-9 rounded-lg bg-red-500">✕</button></div>
+      <div id="pc-rank" class="flex flex-wrap gap-2 p-4 text-xs font-bold"></div>
+      <div id="pc-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 pt-0 overflow-y-auto"></div>
+    </div>
+  </div>
+  <script>
+    // =========================================================================
+    // 1. AUDIO SFX (Web Audio API - No external audio files required)
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSfx(type) {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        if (type === 'pickup') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.12);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'rip') {
+          const bufferSize = ctx.sampleRate * 0.25;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, now);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+          noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          noise.start(now);
+        } else if (type === 'slide') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'rare') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            gain.gain.setValueAtTime(0.22, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.55);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.56);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. GAME DATA & STATE
+    // =========================================================================
+    const SKINS = [
+      { id: 'cyber', name: 'Cyber Neon', shirt: 0x06b6d4, pants: 0x1e293b, accent: 0xec4899 },
+      { id: 'blaze', name: 'Blaze Trainer', shirt: 0xef4444, pants: 0x1d4ed8, accent: 0xfacc15 },
+      { id: 'emerald', name: 'Emerald Collector', shirt: 0x10b981, pants: 0x334155, accent: 0xa7f3d0 },
+      { id: 'shadow', name: 'Shadow Champion', shirt: 0x8b5cf6, pants: 0x0f172a, accent: 0xfbbf24 }
+    ];
+
+    const ENERGY_CARDS = [
+      { name: 'Lightning Energy', emoji: '⚡', color: '#facc15' },
+      { name: 'Fire Energy', emoji: '🔥', color: '#f97316' },
+      { name: 'Water Energy', emoji: '💧', color: '#38bdf8' },
+      { name: 'Grass Energy', emoji: '🌿', color: '#4ade80' },
+      { name: 'Psychic Energy', emoji: '🔮', color: '#c084fc' }
+    ];
+
+    const CREATURE_POOL = [
+      { name: 'Sparkchu', emoji: '🐭', type: 'Electric', color: '#facc15' },
+      { name: 'Pyrozard', emoji: '🐉', type: 'Fire', color: '#ef4444' },
+      { name: 'Aquatoise', emoji: '🐢', type: 'Water', color: '#38bdf8' },
+      { name: 'Florasaurs', emoji: '🦕', type: 'Grass', color: '#22c55e' },
+      { name: 'Umbravox', emoji: '🦊', type: 'Dark', color: '#a855f7' },
+      { name: 'Aerosky', emoji: '🦅', type: 'Flying', color: '#94a3b8' },
+      { name: 'Frostbear', emoji: '🐻‍❄️', type: 'Ice', color: '#67e8f9' },
+      { name: 'Voltcat', emoji: '🐯', type: 'Electric', color: '#fbbf24' }
+    ];
+
+    let state = {
+      inLobby: true,
+      skinIndex: 0,
+      participants: ['Budi', 'Siti', 'Andi', 'Rina', 'Dimas', 'Putri'],
+      collection: [],
+      holdingPack: false,
+      currentPack: [],
+      packCardIndex: 0,
+      pointerLockedMode: false,
+      isRmbDown: false,
+      keys: {},
+      playerPos: new THREE.Vector3(0, 0, 1.4),
+      playerVelY: 0,
+      onGround: true,
+      yaw: 0,
+      pitch: -0.05,
+      nearPackRack: false
+    };
+
+    try {
+      const saved = localStorage.getItem('tcg_picker_state_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.participants)) state.participants = parsed.participants;
+        if (Array.isArray(parsed.collection)) state.collection = parsed.collection;
+        if (typeof parsed.skinIndex === 'number') state.skinIndex = parsed.skinIndex;
+      }
+    } catch (e) {}
+
+    function persistState() {
+      try {
+        localStorage.setItem('tcg_picker_state_v2', JSON.stringify({
+          participants: state.participants,
+          collection: state.collection,
+          skinIndex: state.skinIndex
+        }));
+      } catch (e) {}
+      updateCounters();
+    }
+
+    function updateCounters() {
+      const n = state.participants.length;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('lobby-count', n);
+      setTxt('hud-count', n);
+      setTxt('hud-odds', n > 0 ? `1/${n} (${(100 / n).toFixed(1)}%)` : '-');
+      setTxt('lobby-cards', state.collection.length);
+      setTxt('hud-holding', state.holdingPack ? 'Booster Pack TCG' : 'Kosong');
+      setTxt('hud-lock', state.pointerLockedMode ? 'ON [L]' : 'OFF [L]');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE SETUP (5m x 10m Bright Gamer Studio Bedroom)
+    // =========================================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1f2937);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    // Helper: Monitor UI Texture (Realistic Stream / Dashboard UI)
+    function createMonitorTexture(colorA, colorB, label, mode = 'stream') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 288;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 512, 288);
+      grad.addColorStop(0, colorA);
+      grad.addColorStop(1, colorB);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 512, 288);
+
+      g.fillStyle = 'rgba(0,0,0,0.65)';
+      g.fillRect(0, 0, 512, 26);
+      ['#ef4444', '#facc15', '#4ade80'].forEach((dot, i) => {
+        g.fillStyle = dot;
+        g.beginPath();
+        g.arc(16 + i * 16, 13, 4.5, 0, Math.PI * 2);
+        g.fill();
+      });
+
+      if (mode === 'stream') {
+        g.fillStyle = 'rgba(15,23,42,0.75)';
+        g.fillRect(14, 38, 355, 198);
+        g.fillStyle = '#ec4899';
+        g.fillRect(24, 48, 56, 20);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 11px sans-serif';
+        g.fillText('● LIVE', 31, 62);
+        g.font = 'bold 28px sans-serif';
+        g.textAlign = 'center';
+        g.fillText(label, 192, 145);
+        g.font = 'bold 13px sans-serif';
+        g.fillStyle = '#fde047';
+        g.fillText('★ GACHA SECRET RARE 1/N ★', 192, 174);
+        g.textAlign = 'left';
+
+        g.fillStyle = 'rgba(10,12,24,0.85)';
+        g.fillRect(380, 38, 118, 236);
+        g.fillStyle = '#94a3b8';
+        g.font = 'bold 11px sans-serif';
+        g.fillText('LIVE CHAT', 392, 56);
+        const msgs = ['#38bdf8', '#f472b6', '#4ade80', '#facc15', '#c084fc', '#38bdf8'];
+        msgs.forEach((col, i) => {
+          g.fillStyle = col;
+          g.fillRect(392, 72 + i * 32, 34, 6);
+          g.fillStyle = 'rgba(255,255,255,0.45)';
+          g.fillRect(392, 83 + i * 32, 88 - (i % 3) * 18, 5);
+        });
+      } else {
+        g.fillStyle = 'rgba(10,12,24,0.82)';
+        g.fillRect(14, 38, 484, 236);
+        g.fillStyle = '#22d3ee';
+        g.font = 'bold 15px monospace';
+        g.fillText('> TCG_PICKER_ENGINE v2.0', 30, 68);
+        const lines = ['#a855f7', '#4ade80', '#facc15', '#38bdf8', '#f43f5e', '#4ade80'];
+        lines.forEach((col, i) => {
+          g.fillStyle = col;
+          g.fillRect(30, 88 + i * 24, 140 + ((i * 57) % 210), 8);
+        });
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 20px sans-serif';
+        g.fillText(label, 30, 250);
+      }
+
+      g.fillStyle = 'rgba(0,0,0,0.75)';
+      g.fillRect(0, 270, 512, 18);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Lighting (Balanced, Cozy Gaming Studio - No Glare)
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+    const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x5c4738, 0.65);
+    hemiLight.position.set(0, 4, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 0.75);
+    keyLight.position.set(2, 7, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const ledFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.3 });
+    const ledGlowMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    [-3.1, 0, 3.1].forEach((xPos) => {
+      const fixture = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.54), ledFrameMat);
+      fixture.position.set(xPos, 3.44, 0);
+      scene.add(fixture);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.04, 0.42), ledGlowMat);
+      panel.position.set(xPos, 3.39, 0);
+      scene.add(panel);
+      const ceilLight = new THREE.PointLight(0xfff1f2, 0.85, 13, 1.4);
+      ceilLight.position.set(xPos, 3.05, 0.3);
+      scene.add(ceilLight);
+    });
+
+    const frontFill = new THREE.PointLight(0xcbd5e1, 0.55, 14, 1.4);
+    frontFill.position.set(0, 2.5, 2.8);
+    scene.add(frontFill);
+
+    const rackSpot = new THREE.PointLight(0xfef3c7, 0.9, 9, 1.4);
+    rackSpot.position.set(-3.45, 2.35, -0.2);
+    scene.add(rackSpot);
+
+    const rgbPurple = new THREE.PointLight(0xc084fc, 0.95, 9, 1.4);
+    rgbPurple.position.set(-4.1, 1.6, 0.8);
+    scene.add(rgbPurple);
+
+    const rgbCyan = new THREE.PointLight(0x38bdf8, 0.95, 8, 1.4);
+    rgbCyan.position.set(0, 1.8, -1.35);
+    scene.add(rgbCyan);
+
+    // Room Shell (Width: 10m [-5..5], Depth: 5m [-2.5..2.5], Height: 3.5m)
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 5),
+      new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 0.72 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 5),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = 3.5;
+    scene.add(ceiling);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 3.5, 0.15), wallMat);
+    backWall.position.set(0, 1.75, -2.5);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.5, 5), wallMat);
+    leftWall.position.set(-5, 1.75, 0);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.5, 5), wallMat);
+    rightWall.position.set(5, 1.75, 0);
+    scene.add(rightWall);
+
+    // Neon Gaming Floor Rug
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.9 })
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.01, -0.5);
+    scene.add(rug);
+    const rugBorder = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.92, 2.32),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+    );
+    rugBorder.rotation.x = -Math.PI / 2;
+    rugBorder.position.set(0, 0.005, -0.5);
+    scene.add(rugBorder);
+
+    // Animated Hexagonal RGB Wall Panels
+    const hexPanels = [];
+    const hexPositions = [
+      [-1.55, 2.1], [-1.25, 2.28], [-0.95, 2.1],
+      [0.95, 2.1], [1.25, 2.28], [1.55, 2.1]
+    ];
+    hexPositions.forEach(([hx, hy], idx) => {
+      const mat = new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? 0x22d3ee : 0xec4899 });
+      const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 6), mat);
+      hex.rotation.x = Math.PI / 2;
+      hex.position.set(hx, hy, -2.41);
+      scene.add(hex);
+      hexPanels.push(mat);
+    });
+
+    // Gaming Neon Sign
+    const neonCanvas = document.createElement('canvas');
+    neonCanvas.width = 512; neonCanvas.height = 128;
+    const nCtx = neonCanvas.getContext('2d');
+    nCtx.fillStyle = '#0b0d17';
+    nCtx.fillRect(0, 0, 512, 128);
+    nCtx.strokeStyle = '#22d3ee';
+    nCtx.lineWidth = 8;
+    nCtx.strokeRect(10, 10, 492, 108);
+    nCtx.fillStyle = '#f472b6';
+    nCtx.font = '900 44px sans-serif';
+    nCtx.textAlign = 'center';
+    nCtx.fillText('GAMER ZONE ⚡', 256, 80);
+    const neonTex = new THREE.CanvasTexture(neonCanvas);
+    neonTex.needsUpdate = true;
+    const neonSign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 0.06), new THREE.MeshBasicMaterial({ map: neonTex }));
+    neonSign.position.set(0, 2.55, -2.4);
+    scene.add(neonSign);
+
+    // LEFT: 3-Tier Booster Pack Rack
+    const rackGroup = new THREE.Group();
+    rackGroup.position.set(-4.35, 0, -0.2);
+    const rackWood = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.25 });
+    const rackBack = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 2.8), rackWood);
+    rackBack.position.set(-0.32, 1.1, 0);
+    rackGroup.add(rackBack);
+
+    const packColors = [0xfacc15, 0x38bdf8, 0xec4899, 0x4ade80, 0xa855f7];
+    [0.55, 1.15, 1.75].forEach((shelfY, tier) => {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 2.8), rackWood);
+      shelf.position.set(0, shelfY, 0);
+      rackGroup.add(shelf);
+      for (let i = -3; i <= 3; i++) {
+        const pack = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.38, 0.26),
+          new THREE.MeshStandardMaterial({ color: packColors[(i + 3 + tier) % packColors.length], roughness: 0.25, metalness: 0.4 })
+        );
+        pack.position.set(0.08, shelfY + 0.23, i * 0.36);
+        pack.rotation.z = -0.15;
+        rackGroup.add(pack);
+      }
+    });
+    scene.add(rackGroup);
+
+    // CENTER: Gaming Desk, PC, Chair, Realistic Dual Monitors, Speakers, Headphones, Fridge, Plant
+    const desk = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.08, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+    );
+    desk.position.set(0, 0.78, -1.9);
+    desk.castShadow = true;
+    scene.add(desk);
+
+    [[-1.1, -1.48], [1.1, -1.48], [-1.1, -2.32], [1.1, -2.32]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.07), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      leg.position.set(lx, 0.39, lz);
+      scene.add(leg);
+    });
+
+    const pcTower = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.56, 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.3 })
+    );
+    pcTower.position.set(0.95, 1.1, -1.92);
+    scene.add(pcTower);
+    const pcGlow = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.42, 0.42), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    pcGlow.position.set(0.805, 1.1, -1.92);
+    scene.add(pcGlow);
+
+    function createRealisticMonitor(x, y, z, rotY, w, h, colorA, colorB, label, mode) {
+      const mGroup = new THREE.Group();
+      mGroup.position.set(x, y, z);
+      mGroup.rotation.y = rotY;
+      mGroup.add(new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 })
+      ));
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: createMonitorTexture(colorA, colorB, label, mode) })
+      );
+      screen.position.z = 0.025;
+      mGroup.add(screen);
+      const neck = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.24, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+      );
+      neck.position.set(0, -h / 2 - 0.11, -0.04);
+      mGroup.add(neck);
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.02, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+      );
+      base.position.set(0, -h / 2 - 0.23, -0.02);
+      mGroup.add(base);
+      scene.add(mGroup);
+    }
+    createRealisticMonitor(-0.42, 1.18, -1.94, 0.14, 0.84, 0.48, '#0ea5e9', '#312e81', 'TCG STREAM', 'stream');
+    createRealisticMonitor(0.46, 1.17, -1.92, -0.18, 0.78, 0.45, '#ec4899', '#1e1b4b', 'STATS & CODE', 'code');
+
+    // Gaming Chair
+    const chair = new THREE.Group();
+    chair.position.set(0, 0, -0.95);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.56), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    seat.position.y = 0.48;
+    chair.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.72, 0.1), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+    back.position.set(0, 0.84, 0.24);
+    chair.add(back);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+    pole.position.y = 0.23;
+    chair.add(pole);
+    scene.add(chair);
+
+    // Mini Fridge & Potted Plant
+    const fridge = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 }));
+    fridge.position.set(1.65, 0.425, -2.05);
+    scene.add(fridge);
+    const fridgeGlow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    fridgeGlow.position.set(1.65, 0.72, -1.765);
+    scene.add(fridgeGlow);
+
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    pot.position.set(-1.68, 0.15, -2.0);
+    scene.add(pot);
+    const plantLeaves = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+    plantLeaves.position.set(-1.68, 0.46, -2.0);
+    scene.add(plantLeaves);
+
+    // RIGHT: Wardrobe, Bed, and Door
+    const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 0.7), new THREE.MeshStandardMaterial({ color: 0x7c5338, roughness: 0.7 }));
+    wardrobe.position.set(2.85, 1.1, -2.05);
+    scene.add(wardrobe);
+
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.36, 2.2), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    bedFrame.position.set(3.85, 0.18, -0.5);
+    scene.add(bedFrame);
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.22, 2.1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    mattress.position.set(3.85, 0.44, -0.5);
+    scene.add(mattress);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.24, 1.35), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+    blanket.position.set(3.85, 0.45, -0.1);
+    scene.add(blanket);
+
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 1.05), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    door.position.set(4.91, 1.1, 1.45);
+    scene.add(door);
+
+    // Blocky 3D Character (visible in Lobby)
+    const playerGroup = new THREE.Group();
+    const pMats = {
+      skin: new THREE.MeshStandardMaterial({ color: 0xffd1a9 }),
+      shirt: new THREE.MeshStandardMaterial({ color: SKINS[0].shirt }),
+      pants: new THREE.MeshStandardMaterial({ color: SKINS[0].pants }),
+      accent: new THREE.MeshStandardMaterial({ color: SKINS[0].accent })
+    };
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.65, 0.28), pMats.shirt);
+    torso.position.y = 1.0;
+    playerGroup.add(torso);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), pMats.skin);
+    head.position.y = 1.56;
+    playerGroup.add(head);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.48), pMats.accent);
+    cap.position.set(0, 1.8, -0.02);
+    playerGroup.add(cap);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.24), pMats.pants);
+    legL.position.set(-0.14, 0.31, 0);
+    playerGroup.add(legL);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.24), pMats.pants);
+    legR.position.set(0.14, 0.31, 0);
+    playerGroup.add(legR);
+    playerGroup.position.copy(state.playerPos);
+    scene.add(playerGroup);
+
+    // FPP Held Booster Pack attached to camera
+    const heldPackMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.26, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x713f12, emissiveIntensity: 0.3, metalness: 0.5, roughness: 0.2 })
+    );
+    heldPackMesh.position.set(0.32, -0.24, -0.52);
+    heldPackMesh.rotation.set(0.15, -0.35, 0.08);
+    heldPackMesh.visible = false;
+    camera.add(heldPackMesh);
+    scene.add(camera);
+
+    function applySkin(idx) {
+      state.skinIndex = idx;
+      const s = SKINS[idx];
+      pMats.shirt.color.setHex(s.shirt);
+      pMats.pants.color.setHex(s.pants);
+      pMats.accent.color.setHex(s.accent);
+      persistState();
+      renderSkinGrid();
+    }
+
+    // =========================================================================
+    // 4. UI & MODAL HANDLERS
+    // =========================================================================
+    function renderSkinGrid() {
+      const grid = document.getElementById('skin-grid');
+      grid.innerHTML = SKINS.map((s, i) => `
+        <button onclick="applySkin(${i})" class="p-3 rounded-2xl border text-left transition cursor-pointer ${state.skinIndex === i ? 'border-cyan-400 bg-slate-800' : 'border-slate-700 bg-slate-900 hover:border-slate-500'}">
+          <div class="w-full h-8 rounded-lg mb-2" style="background: linear-gradient(90deg, #${s.shirt.toString(16).padStart(6,'0')}, #${s.accent.toString(16).padStart(6,'0')})"></div>
+          <div class="font-bold text-xs text-white">${s.name}</div>
+        </button>
+      `).join('');
+    }
+
+    function openModal(id) {
+      if (id === 'participants-modal') {
+        document.getElementById('participants-input').value = state.participants.join('\n');
+      }
+      if (id === 'skin-modal') renderSkinGrid();
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function fillSampleNames() {
+      document.getElementById('participants-input').value = ['Budi', 'Siti', 'Andi', 'Rina', 'Dimas', 'Putri', 'Kevin', 'Nadia'].join('\n');
+    }
+
+    function saveParticipants() {
+      const lines = document.getElementById('participants-input').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+      if (!lines.length) {
+        showToast('Minimal masukkan 1 nama peserta!');
+        return;
+      }
+      state.participants = lines;
+      persistState();
+      closeModal('participants-modal');
+      showToast(`${lines.length} peserta berhasil disimpan! Peluang 1/${lines.length}`);
+    }
+
+    function startGame() {
+      getAudioCtx();
+      state.inLobby = false;
+      state.pcStart = state.collection.length; // riwayat PC mulai kosong, koleksi tetap
+      playerGroup.visible = false;
+      document.getElementById('lobby-ui').classList.add('hidden');
+      document.getElementById('hud-ui').classList.remove('hidden');
+      document.getElementById('crosshair').classList.remove('hidden');
+      updateCounters();
+      showToast('Dekati Rak Kartu di sebelah kiri lalu tekan [F]!');
+    }
+
+    function returnToLobby() {
+      stand(); closeModal('pc-modal');
+      state.inLobby = true;
+      state.pointerLockedMode = false;
+      if (document.pointerLockElement) document.exitPointerLock();
+      playerGroup.visible = true;
+      heldPackMesh.visible = false;
+      document.getElementById('lobby-ui').classList.remove('hidden');
+      document.getElementById('hud-ui').classList.add('hidden');
+      document.getElementById('crosshair').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. PACK GENERATION (1/N Fair Odds) & RENDERING
+    // =========================================================================
+    function generatePack() {
+      const pack = [];
+      // 1 Energy Card
+      const en = ENERGY_CARDS[Math.floor(Math.random() * ENERGY_CARDS.length)];
+      pack.push({
+        kind: 'Energy',
+        name: en.name,
+        emoji: en.emoji,
+        rarity: 'ENERGY',
+        color: en.color,
+        price: 5000 + Math.floor(Math.random() * 15000)
+      });
+      // 4 Random Pokémon-style Cards
+      for (let i = 0; i < 7; i++) {
+        const cr = CREATURE_POOL[Math.floor(Math.random() * CREATURE_POOL.length)];
+        const isHolo = i === 6 || Math.random() < 0.35; // kartu ke-7 pasti rare
+        pack.push({
+          kind: cr.type,
+          name: cr.name,
+          emoji: cr.emoji,
+          rarity: isHolo ? 'HOLO RARE' : 'COMMON',
+          color: cr.color,
+          price: isHolo ? (150000 + Math.floor(Math.random() * 450000)) : (15000 + Math.floor(Math.random() * 40000))
+        });
+      }
+      // 1 Support Card
+      const SUPPORTS = [
+        ['Prof. Nara', '👩‍🔬', '#0d9488', 'Ambil 3 kartu dari dek.'],
+        ['Pelatih Bima', '🧢', '#2563eb', 'Serangan +30 pada giliran ini.'],
+        ['Perawat Sari', '👩‍⚕️', '#db2777', 'Pulihkan 60 HP satu karaktermu.'],
+        ['Mekanik Raka', '🧑‍🔧', '#ea580c', 'Ambil 1 item dari tumpukan buang.'],
+        ['Koki Laras', '👨‍🍳', '#7c3aed', 'Pindahkan 2 energi sesukamu.']
+      ];
+      const [sn, se, sc, st] = SUPPORTS[Math.floor(Math.random() * SUPPORTS.length)];
+      pack.push({ kind: 'Pendukung', name: sn, emoji: se, rarity: 'SUPPORT', color: sc, effect: st,
+        price: 25000 + Math.floor(Math.random() * 75000) });
+      // 1 Secret Rare Participant Card (1/N uniform probability)
+      const winner = state.participants[Math.floor(Math.random() * state.participants.length)] || 'Player';
+      pack.push({
+        kind: 'WINNER PICK',
+        name: winner,
+        emoji: '👑',
+        rarity: 'SECRET RARE',
+        color: '#facc15',
+        price: 5000000 + Math.floor(Math.random() * 45000000)
+      });
+      return pack;
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function renderCardHTML(card, large = true) {
+      const isSecret = card.rarity === 'SECRET RARE';
+      const isHolo = card.rarity === 'HOLO RARE' || isSecret;
+      const borderClass = isSecret
+        ? 'border-yellow-300 shadow-[0_0_45px_rgba(250,204,21,0.7)]'
+        : isHolo
+          ? 'border-cyan-300 shadow-[0_0_25px_rgba(56,189,248,0.5)]'
+          : 'border-slate-500';
+      const sizeClass = large ? 'w-72 h-[410px] p-5' : 'w-full p-3';
+      return `
+        <div class="rounded-3xl border-4 ${borderClass} ${isHolo ? 'holo-card' : ''} ${sizeClass} bg-gradient-to-b from-slate-800 to-slate-950 flex flex-col justify-between text-center">
+          <div class="flex items-center justify-between text-[11px] font-black">
+            <span class="px-2.5 py-0.5 rounded-full bg-black/50 text-white">${card.rarity}</span>
+            <span class="text-slate-300">${card.kind}</span>
+          </div>
+          <div class="my-auto py-4">
+            <div class="${large ? 'text-7xl' : 'text-4xl'} drop-shadow-lg">${card.emoji}</div>
+            <div class="mt-3 ${large ? 'text-2xl' : 'text-sm'} font-black text-white break-words">${card.name}</div>
+            ${isSecret ? '<div class="mt-1 text-xs font-extrabold text-yellow-300 tracking-widest uppercase">★ Peserta Terpilih (1/N) ★</div>' : ''}
+          </div>
+          <div class="rounded-xl bg-black/45 border border-white/10 py-2 px-3">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Estimasi Nilai Jual</div>
+            <div class="${large ? 'text-lg' : 'text-xs'} font-black text-emerald-400">${formatRupiah(card.price)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPack() {
+      if (!state.holdingPack) return;
+      if (!state.participants.length) { showToast('Semua peserta sudah menang! Tambahkan nama baru di Daftar Peserta.'); return; }
+      state.holdingPack = false;
+      heldPackMesh.visible = false;
+      state.currentPack = generatePack();
+      state.packCardIndex = 0;
+      playSfx('rip');
+      document.getElementById('pack-overlay').classList.remove('hidden');
+      document.getElementById('pack-actions').classList.add('hidden');
+      renderActivePackCard();
+      updateCounters();
+    }
+
+    function renderActivePackCard() {
+      const card = state.currentPack[state.packCardIndex];
+      document.getElementById('pack-progress').textContent = `Kartu ${state.packCardIndex + 1} / ${state.currentPack.length}`;
+      const slot = document.getElementById('active-card-slot');
+      slot.classList.remove('animate-pop');
+      void slot.offsetWidth;
+      slot.classList.add('animate-pop');
+      slot.innerHTML = renderCardHTML(card, true);
+
+      if (card.rarity === 'SECRET RARE') {
+        playSfx('rare');
+        if (!card.removed) {
+          card.removed = true;
+          const i = state.participants.indexOf(card.name);
+          if (i > -1) state.participants.splice(i, 1);
+          persistState();
+          confetti();
+          showToast(`${card.name} menang dan dihapus dari daftar. Sisa ${state.participants.length} peserta.`);
+        }
+        document.getElementById('pack-hint').textContent = `🎉 SELAMAT! Peserta Terpilih: ${card.name}!`;
+        document.getElementById('pack-actions').classList.remove('hidden');
+      } else {
+        document.getElementById('pack-hint').textContent = 'Klik kiri (LMB) pada kartu untuk menggeser ke kartu berikutnya!';
+      }
+    }
+
+    function nextPackCard() {
+      if (state.packCardIndex < state.currentPack.length - 1) {
+        state.packCardIndex++;
+        playSfx('slide');
+        renderActivePackCard();
+      }
+    }
+
+    function savePackToBinder() {
+      state.collection.push(...state.currentPack);
+      state.currentPack = [];
+      persistState();
+      document.getElementById('pack-overlay').classList.add('hidden');
+      showToast('10 kartu berhasil disimpan ke Buku Koleksi!');
+    }
+
+    function closePackOverlay() {
+      const w = state.currentPack.find(c => c.removed);
+      if (w) { state.collection.push(w); persistState(); }
+      state.currentPack = [];
+      document.getElementById('pack-overlay').classList.add('hidden');
+    }
+
+    function openBinder() {
+      const grid = document.getElementById('binder-grid');
+      const total = state.collection.reduce((sum, c) => sum + (c.price || 0), 0);
+      document.getElementById('binder-total-value').textContent = formatRupiah(total);
+      if (!state.collection.length) {
+        grid.innerHTML = `<div class="col-span-full text-center text-slate-400 py-10 font-semibold">Buku koleksi masih kosong. Ambil & buka Booster Pack dulu!</div>`;
+      } else {
+        grid.innerHTML = state.collection.map((c, idx) => `
+          <div class="cursor-pointer hover:scale-105 transition" onclick="inspectCard(${idx})">
+            ${renderCardHTML(c, false)}
+          </div>
+        `).join('');
+      }
+      document.getElementById('binder-modal').classList.remove('hidden');
+    }
+
+    function inspectCard(idx) {
+      const card = state.collection[idx];
+      if (!card) return;
+      document.getElementById('inspect-card-slot').innerHTML = renderCardHTML(card, true);
+      document.getElementById('inspect-modal').classList.remove('hidden');
+    }
+
+    function closeInspect() {
+      document.getElementById('inspect-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. INPUT CONTROLS (WASD, SPACE, F, E, Q, L, RMB)
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      state.keys[k] = true;
+      if (state.inLobby) return;
+
+      if (interact(k)) return;
+      if (k === ' ' && state.onGround && !state.sit) {
+        state.playerVelY = 4.8;
+        state.onGround = false;
+      } else if (k === 'l') {
+        state.pointerLockedMode = !state.pointerLockedMode;
+        if (state.pointerLockedMode) renderer.domElement.requestPointerLock();
+        else if (document.pointerLockElement) document.exitPointerLock();
+        updateCounters();
+      } else if (k === 'f') {
+        if (!document.getElementById('pack-overlay').classList.contains('hidden') && !document.getElementById('pack-actions').classList.contains('hidden')) {
+          savePackToBinder();
+        } else if (state.nearPackRack && !state.holdingPack) {
+          state.holdingPack = true;
+          heldPackMesh.visible = true;
+          playSfx('pickup');
+          updateCounters();
+          showToast('Booster Pack diambil! Tekan [E] untuk membuka!');
+        } else if (state.holdingPack && state.nearPackRack) {
+          state.holdingPack = false;
+          heldPackMesh.visible = false;
+          updateCounters();
+          showToast('Booster Pack ditaruh kembali.');
+        }
+      } else if (k === 'e') {
+        if (state.holdingPack) openPack();
+        else if (document.getElementById('binder-modal').classList.contains('hidden')) openBinder();
+        else closeModal('binder-modal');
+      } else if (k === 'q') {
+        if (!document.getElementById('inspect-modal').classList.contains('hidden')) closeInspect();
+        else if (state.collection.length) inspectCard(state.collection.length - 1);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('mousedown', (e) => { if (e.button === 2) state.isRmbDown = true; });
+    window.addEventListener('mouseup', (e) => { if (e.button === 2) state.isRmbDown = false; });
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('mousemove', (e) => {
+      if (state.inLobby) return;
+      if (state.isRmbDown || state.pointerLockedMode) {
+        state.yaw -= e.movementX * 0.0028;
+        state.pitch = Math.max(-1.05, Math.min(1.05, state.pitch - e.movementY * 0.0028));
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 7. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+
+      // Animate RGB Hex Wall Panels
+      hexPanels.forEach((mat, i) => {
+        mat.color.setHSL((t * 0.14 + i * 0.15) % 1, 0.9, 0.6);
+      });
+
+      if (state.inLobby) {
+        camera.position.set(Math.sin(t * 0.25) * 0.8, 2.35, 3.85);
+        camera.lookAt(0, 1.15, -1.2);
+        playerGroup.rotation.y = Math.sin(t * 0.8) * 0.25;
+      } else {
+        // Movement
+        const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+        const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+        const move = new THREE.Vector3();
+        if (state.keys['w']) move.add(forward);
+        if (state.keys['s']) move.sub(forward);
+        if (state.keys['d']) move.add(right);
+        if (state.keys['a']) move.sub(right);
+        if (!state.sit && move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(3.8 * dt);
+          state.playerPos.add(move);
+        }
+
+        // Clamp inside 5x10m room
+        state.playerPos.x = Math.max(-4.5, Math.min(4.5, state.playerPos.x));
+        state.playerPos.z = Math.max(-2.0, Math.min(2.15, state.playerPos.z));
+
+        // Jump physics
+        if (!state.onGround || state.playerVelY !== 0) {
+          state.playerVelY -= 12.5 * dt;
+          state.playerPos.y += state.playerVelY * dt;
+          if (state.playerPos.y <= 0) {
+            state.playerPos.y = 0;
+            state.playerVelY = 0;
+            state.onGround = true;
+          }
+        }
+
+        // FPP Camera Update
+        camera.position.set(state.playerPos.x, state.playerPos.y + (state.sit ? 1.18 : 1.62), state.playerPos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = state.yaw;
+        camera.rotation.x = state.pitch;
+
+        // Proximity to left booster pack rack
+        state.nearPackRack = state.playerPos.x < -2.4 && Math.abs(state.playerPos.z + 0.2) < 1.8;
+        const promptBox = document.getElementById('prompt-box');
+        if (state.holdingPack) {
+          promptBox.textContent = 'Tekan [E] untuk Membuka Booster Pack!';
+          promptBox.classList.remove('hidden');
+        } else if (state.nearPackRack) {
+          promptBox.textContent = 'Tekan [F] untuk Mengambil Booster Pack';
+          promptBox.classList.remove('hidden');
+        } else {
+          promptBox.classList.add('hidden');
+        }
+      }
+
+      if (!state.inLobby) hint();
+      renderer.render(scene, camera);
+    }
+
+
+    // ===== DEKORASI, TEKSTUR & KARAKTER =====
+    function tx(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+      const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t;}
+    function grain(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,2,2);}}
+    function wood(base){return (g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
+      for(let r=0;r<8;r++){const y=r*h/8,o=(r*197)%w;g.fillStyle=`rgba(60,25,5,${Math.random()*.22})`;g.fillRect(0,y,w,h/8);
+        for(let i=0;i<14;i++){g.strokeStyle=`rgba(70,35,10,${.1+Math.random()*.25})`;g.beginPath();const yy=y+Math.random()*h/8;g.moveTo(0,yy);g.bezierCurveTo(w*.3,yy+5,w*.6,yy-5,w,yy);g.stroke();}
+        g.fillStyle='#3b2314';g.fillRect(0,y,w,2);g.fillRect(o,y,2,h/8);}
+      grain(g,w,h,3000,.15);};}
+    const cloth=(g,w,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,w,h);for(let i=0;i<w;i+=4){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(i,0,1,h);g.fillRect(0,i,w,1);}grain(g,w,h,1500,.18);};
+    function skinMat(m,map,color){m.map=map;if(color!==undefined)m.color.setHex(color);m.needsUpdate=true;}
+
+    skinMat(floor.material,tx(512,512,wood('#b98a5e'),3,2),0xffffff);
+    floor.material.roughness=.45;
+    skinMat(wallMat,tx(512,512,(g,w,h)=>{g.fillStyle='#4b4a7a';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,0,30,h);}grain(g,w,h,9000,.1);},3,1),0xffffff);
+    skinMat(wardrobe.material,tx(256,512,wood('#8b5a36')),0xffffff);
+    skinMat(door.material,tx(256,512,wood('#9a4f1c')),0xffffff);
+    skinMat(desk.material,tx(512,256,wood('#6b4a35')),0xffffff);
+    const fab=tx(128,128,cloth,3,3);
+    skinMat(blanket.material,fab);skinMat(mattress.material,fab);
+    skinMat(rug.material,tx(512,300,(g,w,h)=>{g.fillStyle='#312e81';g.fillRect(0,0,w,h);['#22d3ee','#ec4899','#facc15'].forEach((c,i)=>{g.strokeStyle=c;g.lineWidth=8;g.strokeRect(16+i*24,16+i*24,w-32-i*48,h-32-i*48);});g.font='900 70px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('★ TCG ★',w/2,h/2+24);grain(g,w,h,9000,.25);}),0xffffff);
+
+    function add(geo,color,x,y,z,parent=scene,basic=false){
+      const m=new THREE.Mesh(geo,typeof color==='object'?color:new (basic?THREE.MeshBasicMaterial:THREE.MeshStandardMaterial)({color}));
+      m.position.set(x,y,z);parent.add(m);return m;}
+    const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), ball=r=>new THREE.SphereGeometry(r,24,18), tube=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,18);
+    const party=[0xf43f5e,0xfacc15,0x4ade80,0x38bdf8,0xc084fc];
+
+    // Dinding depan (satu sisi, tidak menghalangi kamera lobby)
+    add(new THREE.PlaneGeometry(10,3.5),wallMat,0,1.75,2.5).rotation.y=Math.PI;
+
+    function poster(title,icon,c1,c2,x,y,z,ry,w=.75,h=1){
+      const map=tx(300,400,g=>{const gr=g.createLinearGradient(0,0,300,400);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,300,400);g.strokeStyle='#fff';g.lineWidth=14;g.strokeRect(7,7,286,386);g.textAlign='center';g.fillStyle='#fff';g.font='130px sans-serif';g.fillText(icon,150,230);g.font='900 36px sans-serif';g.fillText(title,150,345);});
+      add(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color:0xdddddd}),x,y,z).rotation.y=ry;}
+    poster('RARE PULL','🌟','#7c3aed','#db2777',-1.98,1.45,-2.41,0,.6,.8);
+    poster('LEVEL UP','🚀','#0369a1','#4f46e5',4.3,1.8,-2.41,0);
+    poster('COLLECT','🃏','#b45309','#be123c',4.91,2,-.6,-Math.PI/2);
+    poster('GG WP','🎮','#047857','#1d4ed8',-4.91,2,1.85,Math.PI/2);
+    poster('WINNER','🏆','#a16207','#7e22ce',-1.8,1.9,2.48,Math.PI,1,1.33);
+    poster('GOOD LUCK','🍀','#0f766e','#166534',1.8,1.9,2.48,Math.PI,1,1.33);
+
+    // Jendela kota malam + tirai
+    const city=tx(512,384,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0b1026');gr.addColorStop(1,'#7c3aed');g.fillStyle=gr;g.fillRect(0,0,w,h);grain(g,w,200,250,.9);g.fillStyle='#fef9c3';g.beginPath();g.arc(400,75,34,0,7);g.fill();for(let x=0;x<w;x+=55){const t=150+Math.random()*130;g.fillStyle='#111827';g.fillRect(x,t,50,h-t);g.fillStyle='#fde047';for(let y=t+10;y<h;y+=22)for(let i=8;i<40;i+=16)if(Math.random()<.45)g.fillRect(x+i,y,7,10);}});
+    add(box(1.5,1.1,.04),0xf1f5f9,-3.15,1.95,-2.41);
+    add(new THREE.PlaneGeometry(1.38,.98),new THREE.MeshBasicMaterial({map:city}),-3.15,1.95,-2.385);
+    add(box(.05,.98,.02),0xf1f5f9,-3.15,1.95,-2.37);
+    [-4,-2.35].forEach(x=>add(box(.24,1.4,.07),0xbe185d,x,1.88,-2.36));
+
+    // Lampu hias & bendera pesta keliling ruangan
+    const bulbs=[],flag=new THREE.ConeGeometry(.11,.24,3);
+    function garland(ax,az,bx,bz,n){const pts=[];for(let i=0;i<=n;i++){const k=i/n;pts.push(new THREE.Vector3(ax+(bx-ax)*k,3.25-Math.abs(Math.sin(k*Math.PI*4))*.22,az+(bz-az)*k));}
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x111827})));
+      pts.forEach((p,i)=>{if(i%2){bulbs.push(add(ball(.045),party[i%5],p.x,p.y-.05,p.z,scene,true));}else{add(flag,party[(i/2)%5],p.x,p.y-.14,p.z).rotation.x=Math.PI;}});}
+    garland(-4.88,-2.37,4.88,-2.37,48);garland(-4.88,2.4,4.88,2.4,48);garland(-4.88,-2.37,-4.88,2.4,24);garland(4.88,-2.37,4.88,2.4,24);
+
+    // Balon
+    const balloons=[[-2.3,1.9],[-2.05,2.15],[2,2],[4.55,1.8],[4.3,2.1]].map(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,2.4+(i%2)*.3,z);
+      add(ball(.2),new THREE.MeshStandardMaterial({color:party[i],roughness:.15,metalness:.25}),0,0,0,g).scale.y=1.25;
+      add(tube(.004,.004,1),0xe2e8f0,0,-.74,0,g);scene.add(g);return g;});
+
+    // Rak trofi, buku, bean bag, bantal, tanaman
+    add(box(1.2,.05,.26),0x7c5338,1.75,1.7,-2.3);
+    [1.3,1.6].forEach(x=>{add(tube(.09,.04,.16),new THREE.MeshStandardMaterial({color:0xfbbf24,metalness:.8,roughness:.25}),x,1.91,-2.3);add(box(.14,.1,.14),0x1f2937,x,1.775,-2.3);});
+    for(let i=0;i<6;i++)add(box(.055,.3+(i%3)*.04,.2),party[i%5],1.9+i*.065,1.88+(i%3)*.02,-2.3);
+    add(ball(.42),new THREE.MeshStandardMaterial({color:0xf97316,map:fab}),2.35,.24,.9).scale.y=.6;
+    add(ball(.3),new THREE.MeshStandardMaterial({color:0xfbcfe8,map:fab}),3.85,.64,-1.3).scale.set(1.6,.45,.9);
+    for(let i=0;i<14;i++){const l=add(ball(.11),i%2?0x16a34a:0x4ade80,-1.68+Math.sin(i*2.4)*.17,.42+i*.028,-2+Math.cos(i*2.4)*.17);l.scale.set(.6,1.3,.35);l.rotation.z=Math.sin(i*2.4)*.7;}
+    plantLeaves.visible=false;
+
+    // Karakter baru (menghadap kamera)
+    playerGroup.clear();
+    pMats.shirt.map=pMats.pants.map=fab;pMats.skin.roughness=.6;
+    const sk=SKINS[state.skinIndex]||SKINS[0];
+    ['shirt','pants','accent'].forEach(k=>{pMats[k].color.setHex(sk[k]);pMats[k].needsUpdate=true;});
+    const P=playerGroup, body=new THREE.Group();P.add(body);
+    add(tube(.23,.19,.55),pMats.shirt,0,.98,0,body).scale.z=.7;
+    add(ball(.23),pMats.shirt,0,1.24,0,body).scale.set(1,.5,.7);
+    add(box(.22,.13,.03),pMats.accent,0,.87,.15,body);
+    add(box(.34,.4,.16),pMats.accent,0,1.03,-.2,body);
+    add(tube(.07,.08,.1),pMats.skin,0,1.32,0,body);
+    const kepala=new THREE.Group();kepala.position.y=1.56;body.add(kepala);
+    add(ball(.23),pMats.skin,0,0,0,kepala);
+    const hair=new THREE.MeshStandardMaterial({color:0x3b2314,roughness:.5});
+    add(ball(.245),hair,0,.035,-.04,kepala);
+    add(new THREE.SphereGeometry(.255,24,12,0,Math.PI*2,0,Math.PI/2.6),pMats.accent,0,.045,-.01,kepala);
+    add(box(.24,.025,.16),pMats.accent,0,.17,.24,kepala);
+    const eyes=[-.08,.08].map(x=>{const e=new THREE.Group();e.position.set(x,0,.215);kepala.add(e);
+      add(ball(.043),0xffffff,0,0,0,e).scale.z=.5;add(ball(.026),0x422006,0,0,.02,e);add(ball(.008),0xffffff,.01,.012,.045,e,true);
+      add(box(.075,.014,.02),hair,x,.065,.22,kepala);return e;});
+    add(new THREE.TorusGeometry(.05,.009,8,16,Math.PI),0x9f1239,0,-.085,.215,kepala).rotation.z=Math.PI;
+    [-.13,.13].forEach(x=>add(ball(.028),0xfb7185,x,-.055,.185,kepala).scale.z=.3);
+    const arms=[-1,1].map(d=>{const a=new THREE.Group();a.position.set(d*.27,1.22,0);body.add(a);
+      add(ball(.085),pMats.shirt,0,0,0,a);add(tube(.075,.06,.3),pMats.shirt,0,-.15,0,a);
+      add(tube(.052,.045,.22),pMats.skin,0,-.4,0,a);add(ball(.062),pMats.skin,0,-.53,0,a);a.rotation.z=d*.14;return a;});
+    [-.12,.12].forEach(x=>{add(tube(.1,.075,.62),pMats.pants,x,.42,0,P);add(box(.17,.11,.29),0xf8fafc,x,.075,.05,P);add(box(.18,.04,.3),pMats.accent,x,.02,.05,P);});
+    P.traverse(m=>{if(m.isMesh)m.castShadow=true;});
+
+    (function alive(){requestAnimationFrame(alive);const t=performance.now()/1000;
+      body.position.y=Math.sin(t*2.2)*.012;kepala.rotation.set(Math.sin(t*.9)*.04,Math.sin(t*.6)*.25,0);
+      eyes.forEach(e=>e.scale.y=(t%3.5)<.12?.1:1);
+      const wave=(t%7)<2.2;
+      arms[1].rotation.z=wave?2.5+Math.sin(t*9)*.28:.14+Math.sin(t*2.2)*.03;
+      arms[0].rotation.z=-.14-Math.sin(t*2.2)*.03;
+      balloons.forEach((b,i)=>{b.position.y=2.4+(i%2)*.3+Math.sin(t*1.3+i)*.06;});
+      bulbs.forEach((b,i)=>b.scale.setScalar(1+.35*Math.max(0,Math.sin(t*3+i))));
+    })();
+
+
+    // ===== KARTU, PERABOT, DUDUK & PC =====
+    const esc=v=>String(v).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+    renderCardHTML=function(c,large=true){
+      const win=c.rarity==='SECRET RARE', holo=c.rarity==='HOLO RARE', en=c.rarity==='ENERGY', sup=c.rarity==='SUPPORT';
+      const seed=[...c.name].reduce((t,x)=>t+x.charCodeAt(0),0), hp=60+(seed%15)*10;
+      const body=sup?`<div class="tct"><span>${c.name}</span><small>SUPPORT</small></div><div class="tca"><span>${c.emoji}</span></div>
+          <div class="tcr">🤝 KARAKTER PENDUKUNG</div><div class="tcm">${c.effect}</div>`
+        :win?`<div class="rib">★ PEMENANG ★</div><div class="tca"><span>👑</span></div><div class="wn">${esc(c.name)}</div>
+          <div class="tcr">🏆 SECRET RARE · PESERTA TERPILIH 🏆</div>`
+        :`<div class="tct"><span>${esc(c.name)}</span><small>${en?'⚡':'HP '+hp}</small></div><div class="tca"><span>${c.emoji}</span></div>
+          <div class="tcr">${holo?'★★ ':'★ '}${c.rarity} · ${c.kind}</div>
+          ${en?'':`<div class="tcm"><span>${c.emoji} Serangan Kilat</span><span>${20+seed%5*10}</span></div><div class="tcm"><span>✦ Jurus Pamungkas</span><span>${70+seed%7*10}</span></div>`}`;
+      return `<div class="tcw ${large?'big':''}"><div class="tc ${win?'win holo-card':holo?'holo holo-card':''}" style="--c:${c.color}"><div class="tci">${body}<div class="tcp">${formatRupiah(c.price)}</div></div></div></div>`;};
+
+    addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.tcw.big');
+      document.querySelectorAll('.tcw.big').forEach(x=>{if(x!==c)x.style.transform='';});
+      if(!c)return;const r=c.getBoundingClientRect();
+      c.style.transform=`perspective(700px) rotateY(${((e.clientX-r.left)/r.width-.5)*18}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*18}deg)`;});
+    function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+      for(let i=0;i<90;i++){const d=document.createElement('i');d.style.cssText=`position:fixed;top:-12px;left:${Math.random()*100}vw;width:8px;height:14px;z-index:99;pointer-events:none;background:hsl(${Math.random()*360} 90% 60%)`;document.body.appendChild(d);
+        d.animate([{transform:'none'},{transform:`translate(${Math.random()*160-80}px,105vh) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1800,easing:'ease-in'}).onfinish=()=>d.remove();}}
+
+    // Booster pack foil
+    const foil=new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:.6,roughness:.3});
+    const art=['#f59e0b','#0284c7','#db2777','#16a34a','#7c3aed'].map(col=>new THREE.MeshStandardMaterial({roughness:.3,metalness:.25,map:tx(256,384,g=>{
+      const gr=g.createLinearGradient(0,0,256,384);gr.addColorStop(0,col);gr.addColorStop(.5,'#f8fafc');gr.addColorStop(.62,col);gr.addColorStop(1,'#111827');g.fillStyle=gr;g.fillRect(0,0,256,384);
+      for(let x=0;x<256;x+=12){g.fillStyle=x%24?'#e2e8f0':'#64748b';g.fillRect(x,0,12,26);g.fillRect(x,358,12,26);}
+      g.textAlign='center';g.font='900 66px sans-serif';g.lineWidth=10;g.strokeStyle='#111827';g.fillStyle='#fde047';g.strokeText('TCG',128,100);g.fillText('TCG',128,100);
+      g.font='130px sans-serif';g.fillText('🐉',128,250);g.fillStyle='#fff';g.font='900 28px sans-serif';g.strokeText('BOOSTER • 10',128,330);g.fillText('BOOSTER • 10',128,330);})}));
+    rackGroup.children.filter(m=>m.geometry.parameters.width===.12&&m.geometry.parameters.height===.38).forEach((m,i)=>{const a=art[i%5];m.material=[a,a,foil,foil,foil,foil];});
+    heldPackMesh.material=[foil,foil,foil,foil,art[0],art[0]];
+
+    // Pintu
+    const gold=new THREE.MeshStandardMaterial({color:0xfbbf24,metalness:.8,roughness:.25});
+    const panel=new THREE.MeshStandardMaterial({map:tx(128,256,wood('#7a3b14'))});
+    add(box(.12,.1,1.27),0xf1f5f9,4.9,2.25,1.45);[.86,2.04].forEach(z=>add(box(.12,2.25,.09),0xf1f5f9,4.9,1.12,z));
+    [.55,1.55].forEach(y=>add(box(.03,.78,.74),panel,4.86,y,1.45));
+    add(ball(.05),gold,4.81,1.05,1.08);
+    poster('ROOM','⭐','#1e293b','#4338ca',4.835,1.65,1.45,-Math.PI/2,.34,.44);
+
+    // Lemari
+    const lw=new THREE.MeshStandardMaterial({map:tx(128,512,wood('#a9764a')),roughness:.5});
+    add(box(1.2,.09,.8),0x4a2c17,2.85,2.24,-2.04);
+    [2.58,3.12].forEach(x=>add(box(.51,1.72,.04),lw,x,1.31,-1.69));
+    add(box(.34,1.3,.012),new THREE.MeshStandardMaterial({color:0xbae6fd,metalness:.9,roughness:.08}),3.12,1.35,-1.665);
+    add(box(1.05,.33,.04),lw,2.85,.23,-1.69);
+    [2.78,2.92].forEach(x=>add(box(.03,.26,.04),gold,x,1.3,-1.655));add(box(.3,.035,.04),gold,2.85,.23,-1.65);
+
+    // Kursi gaming
+    chair.clear();
+    const hitam=0x111827, merah=0xe11d48;
+    add(box(.54,.11,.54),hitam,0,.5,0,chair);[-.26,.26].forEach(x=>add(box(.09,.16,.54),merah,x,.53,0,chair));
+    add(box(.46,.78,.09),hitam,0,.95,.27,chair);[-.26,.26].forEach(x=>add(box(.1,.7,.14),merah,x,.93,.25,chair).rotation.z=x*.25);
+    add(box(.3,.18,.12),merah,0,1.36,.28,chair);add(box(.08,.6,.02),0xf8fafc,0,.95,.32,chair);
+    [-.34,.34].forEach(x=>{add(box(.08,.05,.34),hitam,x,.72,.02,chair);add(box(.04,.2,.04),0x64748b,x,.61,.1,chair);});
+    add(tube(.04,.04,.36),0x94a3b8,0,.27,0,chair);
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(box(.34,.045,.06),hitam,Math.cos(a)*.17,.1,Math.sin(a)*.17,chair).rotation.y=-a;add(ball(.045),0x334155,Math.cos(a)*.33,.05,Math.sin(a)*.33,chair);}
+
+    // Kasur menempel di sudut kanan belakang
+    bedFrame.position.set(4.2,.18,-1.3);mattress.position.set(4.2,.44,-1.3);blanket.position.set(4.2,.45,-.91);
+    scene.children.filter(m=>m.geometry&&m.geometry.type==='SphereGeometry'&&m.position.x===3.85).forEach(m=>m.position.set(4.2,.64,-2.05));
+    add(box(1.45,1,.1),lw,4.2,.6,-2.37);add(box(1.36,.04,.16),0xf8fafc,4.2,.58,-1.56);
+
+    // Duduk
+    let backPos=null;
+    const near=(x,z,r)=>Math.hypot(state.playerPos.x-x,state.playerPos.z-z)<r;
+    const spot=()=>near(0,-.95,.85)?'chair':(state.playerPos.x>2.7&&state.playerPos.z<.5?'bed':null);
+    function sit(w){backPos=state.playerPos.clone();state.sit=w;state.playerVelY=0;state.onGround=true;
+      state.playerPos.set(w==='chair'?0:3.75,0,w==='chair'?-.95:-.8);state.yaw=w==='chair'?0:Math.PI/2;state.pitch=-.15;}
+    function stand(){if(state.sit&&backPos)state.playerPos.copy(backPos);state.sit=null;}
+
+    function openPC(){
+      const wins=state.collection.slice(state.pcStart).filter(c=>c.rarity==='SECRET RARE'), n={};
+      wins.forEach(c=>n[c.name]=(n[c.name]||0)+1);
+      document.getElementById('pc-rank').innerHTML=Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>`<span class="px-3 py-1 rounded-full bg-yellow-400/20 text-yellow-200">${i+1}. ${esc(k)} × ${v}</span>`).join('');
+      document.getElementById('pc-grid').innerHTML=wins.length?wins.map(c=>renderCardHTML(c,false)).reverse().join(''):'<p class="col-span-full text-center text-slate-300 py-10">Belum ada pemenang di permainan ini. Buka booster pack!</p>';
+      state.pointerLockedMode=false;state.keys={};if(document.pointerLockElement)document.exitPointerLock();updateCounters();
+      document.getElementById('pc-modal').classList.remove('hidden');
+    }
+    const hidden=id=>document.getElementById(id).classList.contains('hidden');
+    function interact(k){
+      if(!hidden('pc-modal')){if(k==='q'||k==='escape'||k==='e')closeModal('pc-modal');return true;}
+      if(!hidden('pack-overlay')||!hidden('binder-modal')||state.holdingPack)return false;
+      if(k==='f'){if(state.sit){stand();return true;}const w=spot();if(w){sit(w);return true;}}
+      if(k==='e'&&(state.sit==='chair'||near(0,-1.3,1.1))){openPC();return true;}
+      return false;
+    }
+    function hint(){
+      if(state.holdingPack)return;
+      let h='';
+      if(state.sit)h='<kbd>F</kbd>Berdiri'+(state.sit==='chair'?' &nbsp; <kbd>E</kbd>PC':'');
+      else if(spot())h='<kbd>F</kbd>Duduk'+(spot()==='chair'?' &nbsp; <kbd>E</kbd>PC':'');
+      else if(near(0,-1.3,1.1))h='<kbd>E</kbd>PC';
+      if(h){const el=document.getElementById('prompt-box');if(el.innerHTML!==h)el.innerHTML=h;el.classList.remove('hidden');}
+    }
+
+    window.onload = () => {
+      updateCounters();
+      animate();
+    };
+  </script>
+</body>
+</html>
